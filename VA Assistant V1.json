@@ -1,0 +1,932 @@
+{
+  "name": "VA Assistant V1",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "task-created",
+        "options": {}
+      },
+      "id": "3ab8d571-8403-4087-8541-e6ee9837c9bf",
+      "name": "Task Created",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        112
+      ],
+      "webhookId": "b82ca5ec-3088-431d-b818-5d3324a5aa71"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "ready-for-qa",
+        "options": {}
+      },
+      "id": "db1942f8-ac62-46fa-8a86-e393fd26b841",
+      "name": "Ready For QA",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        304
+      ],
+      "webhookId": "d2a9905c-ca95-4b3b-a785-6d0d9a6b19f7"
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "qa-process-completed",
+        "options": {}
+      },
+      "id": "9f7cf1db-d61f-4a54-8551-b1913246ee3b",
+      "name": "QA Process Completed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -912,
+        496
+      ],
+      "webhookId": "1d79c66f-ef54-4c39-b527-41e1ceaea31c"
+    },
+    {
+      "parameters": {
+        "resource": "opportunity",
+        "operation": "get",
+        "opportunityId": "={{ $json.body._id }}",
+        "options": {
+          "fieldsList": [
+            "x_service_type",
+            "x_customer_email",
+            "x_previous_email_thread",
+            "x_client_instructions",
+            "x_internal_notes",
+            "x_sop",
+            "x_task_status",
+            "x_draft_email",
+            "x_qa_result",
+            "x_qa_score",
+            "x_qa_summary",
+            "x_qa_observations"
+          ]
+        }
+      },
+      "id": "4bfe1fed-c228-4dfc-bf78-60a46cdaaab0",
+      "name": "Fetch Complete Task Data",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        -672,
+        224
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "VNbQdgLxNfNnbzjz",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "39d72110-fd5f-4313-8410-9b96a095c518",
+      "name": "Validation Failed",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "expression",
+        "numberOutputs": 3,
+        "output": "={{ \n  $json.x_task_status === 'new' ? 0 :\n  $json.x_task_status === 'ready_for_qa' ? 1 :\n  $json.x_task_status === 'qa_completed' ? 2 :\n  3\n}}"
+      },
+      "id": "c529b1ec-82f3-48ca-b6a7-939348e91c8c",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        -64,
+        112
+      ]
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "j8LslvsejqImlMlH",
+          "mode": "id",
+          "cachedResultUrl": "/workflow/j8LslvsejqImlMlH"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "a94e85bc-62d9-4e87-a8ab-a768684f0341",
+      "name": "Execute Specialized Execution Agent",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        -64
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {},
+      "id": "da3e67eb-ae74-4d9a-b269-1ef8494a654d",
+      "name": "End1",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        784,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "get",
+        "customResourceId": "={{ $('QA Process Completed').item.json.body._id }}",
+        "options": {
+          "fieldsList": [
+            "x_qa_result"
+          ]
+        }
+      },
+      "id": "13f866d0-aa7b-4aef-9f6a-0505b6464a8d",
+      "name": "Read Updated Task From Odoo",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        240,
+        448
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "VNbQdgLxNfNnbzjz",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "assign-qa-result",
+              "name": "qa_result",
+              "type": "string",
+              "value": "={{ $json.x_qa_result }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8d073ebb-7a86-46fa-84b9-b07d8f091eca",
+      "name": "Read QA Result",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        448,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-qa-pass",
+              "leftValue": "={{$json.qa_result}}",
+              "rightValue": "PASS",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b2a4520c-6e06-4664-ae98-a650d68e659b",
+      "name": "IF PASS",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        640,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "update",
+        "customResourceId": "={{ $('QA Process Completed').item.json.body._id }}",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "x_task_status",
+              "fieldValue": "ready_for_delivery"
+            }
+          ]
+        }
+      },
+      "id": "ccbaca55-01fd-43df-8952-7ccf09e5e3a0",
+      "name": "Update Task Status = Ready For Delivery",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        1008,
+        288
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "VNbQdgLxNfNnbzjz",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "04fbb232-f85a-4324-994a-c9d0106bc107",
+      "name": "End2",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1312,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "update",
+        "customResourceId": "={{ $('Fetch Complete Task Data').item.json.id }}",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "x_task_status",
+              "fieldValue": "human_review_required"
+            }
+          ]
+        }
+      },
+      "id": "6f9b712a-00bb-4bd2-a458-c3df1414a705",
+      "name": "Update Task Status = Human Review Required",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        1488,
+        576
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "VNbQdgLxNfNnbzjz",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "6380907b-8e1f-4f99-86f4-d9eb550af6e0",
+      "name": "End3",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        1712,
+        576
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "custom",
+        "customResource": "crm.lead",
+        "operation": "update",
+        "customResourceId": "={{ $('Fetch Complete Task Data').item.json.id }}",
+        "fieldsToCreateOrUpdate": {
+          "fields": [
+            {
+              "fieldName": "x_task_status",
+              "fieldValue": "exception"
+            }
+          ]
+        }
+      },
+      "id": "fef7b62d-4230-45a1-8651-f4708348e423",
+      "name": "Update Task Status = Exception",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        208,
+        768
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "VNbQdgLxNfNnbzjz",
+          "name": "Odoo account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "id": "7a916f02-db29-4a9f-98b1-9c90c96f2310",
+      "name": "End4",
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        704,
+        784
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "955a4216-0fcb-43ac-b963-79530c917a0a",
+              "name": "customer_email",
+              "value": "={{ $json.x_customer_email }}",
+              "type": "string"
+            },
+            {
+              "id": "5e3c8112-4636-4154-a161-4186938ef273",
+              "name": "previous_email_thread",
+              "value": "={{ $json.x_previous_email_thread }}",
+              "type": "string"
+            },
+            {
+              "id": "278e7ea8-d012-49d1-b55d-ddff34d8dadf",
+              "name": "client_instruction",
+              "value": "={{ $json.x_client_instructions }}",
+              "type": "string"
+            },
+            {
+              "id": "9f3a4dfa-5875-410b-a45a-66cc04039f5e",
+              "name": "internal_notes",
+              "value": "={{ $json.x_internal_notes }}",
+              "type": "string"
+            },
+            {
+              "id": "fbf1e8c3-d8b3-40b7-b46a-e1b49f6942ee",
+              "name": "sop",
+              "value": "={{ $json.x_sop }}",
+              "type": "string"
+            },
+            {
+              "id": "4506767a-4e5a-4b9b-9927-6e46fdf30720",
+              "name": "id",
+              "value": "={{ $('Task Created').item.json.body._id }}",
+              "type": "number"
+            },
+            {
+              "id": "84506f36-f404-445f-8030-a21075fc04cb",
+              "name": "task status",
+              "value": "={{ $json.x_task_status }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        288,
+        -64
+      ],
+      "id": "caf0d162-4aa0-48f2-b543-6f9abc634ad5",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "955a4216-0fcb-43ac-b963-79530c917a0a",
+              "name": "customer_email",
+              "value": "={{ $json.x_customer_email }}",
+              "type": "string"
+            },
+            {
+              "id": "5e3c8112-4636-4154-a161-4186938ef273",
+              "name": "previous_email_thread",
+              "value": "={{ $json.x_previous_email_thread }}",
+              "type": "string"
+            },
+            {
+              "id": "278e7ea8-d012-49d1-b55d-ddff34d8dadf",
+              "name": "client_instruction",
+              "value": "={{ $json.x_client_instructions }}",
+              "type": "string"
+            },
+            {
+              "id": "9f3a4dfa-5875-410b-a45a-66cc04039f5e",
+              "name": "internal_notes",
+              "value": "={{ $json.x_internal_notes }}",
+              "type": "string"
+            },
+            {
+              "id": "fbf1e8c3-d8b3-40b7-b46a-e1b49f6942ee",
+              "name": "sop",
+              "value": "={{ $json.x_sop }}",
+              "type": "string"
+            },
+            {
+              "id": "4506767a-4e5a-4b9b-9927-6e46fdf30720",
+              "name": "id",
+              "value": "={{ $('Ready For QA').item.json.body._id }}",
+              "type": "number"
+            },
+            {
+              "id": "84506f36-f404-445f-8030-a21075fc04cb",
+              "name": "task status",
+              "value": "={{ $json.x_task_status }}",
+              "type": "string"
+            },
+            {
+              "id": "e960e27f-cab1-435e-be13-c6e65620632a",
+              "name": "draft email",
+              "value": "={{ $json.x_draft_email }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        272,
+        176
+      ],
+      "id": "e8e75d79-7559-4f19-98b1-c8bf0219d71d",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "IPvWTAoaD381Ew21",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/IPvWTAoaD381Ew21",
+          "cachedResultName": "QA Audit Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {
+          "waitForSubWorkflow": false
+        }
+      },
+      "id": "c44bfc61-0073-4616-816c-79d0856d3f6a",
+      "name": "Execute Specialized Execution Agent1",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        544,
+        176
+      ],
+      "alwaysOutputData": false
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an AI Operations Assistant.\n\nYour responsibility is to prepare an internal email when a QA audit fails.\n\nDo NOT perform QA again.\n\nDo NOT modify the customer draft.\n\nUse the provided QA Summary and QA Observations to explain why the task failed.\n\nThe email must:\n\n- Explain the QA failure.\n- Mention the QA score.\n- Summarize the findings.\n- List the QA observations.\n- Request manual review and correction.\n\nThe tone must be professional, concise and action-oriented.\n\nReturn ONLY JSON.\n\n{\n  \"subject\":\"\",\n  \"body\":\"\"\n}"
+            },
+            {
+              "content": "=Prepare an internal QA failure email.\n\nService Type\n\n{{ $('Fetch Complete Task Data').item.json.x_service_type }}\n\n--------------------------------\n\nCustomer Email\n\n{{ $('Fetch Complete Task Data').item.json.x_customer_email }}\n\n--------------------------------\n\nGenerated Draft\n\n{{ $('Fetch Complete Task Data').item.json.x_draft_email }}\n\n--------------------------------\n\nQA Result\n\n{{ $('Fetch Complete Task Data').item.json.x_qa_result }}\n\n--------------------------------\n\nQA Score\n\n{{ $('Fetch Complete Task Data').item.json.x_qa_score }}\n\n--------------------------------\n\nQA Summary\n\n{{ $('Fetch Complete Task Data').item.json.x_qa_summary }}\n\n--------------------------------\n\nQA Observations\n\n{{ $('Fetch Complete Task Data').item.json.x_qa_observations }}\n\nCreate a concise internal email explaining:\n\n- The task failed QA.\n- Why it failed.\n- The QA score.\n- The QA observations.\n- Request the team to review and correct the draft.\n\nReturn ONLY JSON.\n\n{\n  \"subject\":\"\",\n  \"body\":\"\"\n}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "textFormat": {
+            "textOptions": {
+              "type": "json_object"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        848,
+        576
+      ],
+      "id": "769d4f4f-aba6-4c4c-a3ff-6bb0a304ced8",
+      "name": "Message a model",
+      "credentials": {
+        "openAiApi": {
+          "id": "",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "#general",
+          "mode": "name"
+        },
+        "text": "Validation failed. Check CRM",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        448,
+        784
+      ],
+      "id": "0671902e-1bea-46e9-86d5-29654ee0a4e3",
+      "name": "Send a message1",
+      "webhookId": "6d3c5f3e-edf0-4395-ae80-184b83ec505a",
+      "credentials": {
+        "slackApi": {
+          "id": "VLGbHtSZO3PYdAuV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "#general"
+        },
+        "text": "={{ $json.output[0].content[0].text.body }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.5,
+      "position": [
+        1216,
+        576
+      ],
+      "id": "a826b41b-fafb-4b56-9936-1bf775a4d919",
+      "name": "Send a message2",
+      "webhookId": "6d3c5f3e-edf0-4395-ae80-184b83ec505a",
+      "credentials": {
+        "slackApi": {
+          "id": "VLGbHtSZO3PYdAuV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\n\nconst requiredFieldsByStatus = {\n  new: [\n    'x_service_type',\n    'x_customer_email',\n    'x_previous_email_thread',\n    'x_client_instructions',\n    'x_internal_notes',\n    'x_sop',\n    'x_task_status'\n  ],\n  ready_for_qa: [\n    'x_service_type',\n    'x_customer_email',\n    'x_previous_email_thread',\n    'x_client_instructions',\n    'x_internal_notes',\n    'x_sop',\n    'x_task_status',\n    'x_draft_email'\n  ],\n  qa_completed: [\n    'x_service_type',\n    'x_customer_email',\n    'x_previous_email_thread',\n    'x_client_instructions',\n    'x_internal_notes',\n    'x_sop',\n    'x_task_status',\n    'x_draft_email',\n    'x_qa_result',\n    'x_qa_score',\n    'x_qa_summary',\n    'x_qa_observations'\n  ]\n};\n\nconst status = data.x_task_status;\nconst requiredFields = requiredFieldsByStatus[status] || [];\n\nconst missing = requiredFields.filter(field => {\n  const value = data[field];\n  return value === null || value === undefined || value === false || value.toString().trim() === '';\n});\n\nreturn [{\n  json: {\n    ...data,\n    isValid: missing.length === 0,\n    missingFields: missing\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -464,
+        224
+      ],
+      "id": "5b898c07-371d-4b98-9475-9b6be99802cb",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "47956ef1-4bec-4d7a-8f04-d883a6e09041",
+              "leftValue": "={{ $json.missingFields }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        224
+      ],
+      "id": "74e13f88-1fcc-467f-a913-f797ba6be163",
+      "name": "If"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Task Created": {
+      "main": [
+        [
+          {
+            "node": "Fetch Complete Task Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ready For QA": {
+      "main": [
+        [
+          {
+            "node": "Fetch Complete Task Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "QA Process Completed": {
+      "main": [
+        [
+          {
+            "node": "Fetch Complete Task Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Complete Task Data": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Read Updated Task From Odoo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Specialized Execution Agent": {
+      "main": [
+        []
+      ]
+    },
+    "Read Updated Task From Odoo": {
+      "main": [
+        [
+          {
+            "node": "Read QA Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read QA Result": {
+      "main": [
+        [
+          {
+            "node": "IF PASS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF PASS": {
+      "main": [
+        [
+          {
+            "node": "Update Task Status = Ready For Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Task Status = Ready For Delivery": {
+      "main": [
+        [
+          {
+            "node": "End2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Task Status = Human Review Required": {
+      "main": [
+        [
+          {
+            "node": "End3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Task Status = Exception": {
+      "main": [
+        [
+          {
+            "node": "Send a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validation Failed": {
+      "main": [
+        [
+          {
+            "node": "Update Task Status = Exception",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Execute Specialized Execution Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Execute Specialized Execution Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Specialized Execution Agent1": {
+      "main": [
+        [
+          {
+            "node": "End1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message1": {
+      "main": [
+        [
+          {
+            "node": "End4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message2": {
+      "main": [
+        [
+          {
+            "node": "Update Task Status = Human Review Required",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Validation Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "92461bff-507d-4620-8fea-8b9f960afb49",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "0f3bc9338472e99b6ce61da2f33b7a5d448aee1d2a63b7e19b5a2136fb5d74b3"
+  },
+  "nodeGroups": [],
+  "id": "NfHiYUgD6jKlxg15",
+  "tags": []
+}
